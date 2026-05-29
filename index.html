@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBTI 50题完整版 | 沙雕人格测试</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+        body{background:#f8f9fa;padding:20px;max-width:900px;margin:0 auto;color:#333;}
+        h1{text-align:center;color:#222;margin:20px 0;}
+        .desc{text-align:center;color:#666;margin-bottom:30px;}
+        .question{background:#fff;padding:18px;border-radius:10px;margin:12px 0;box-shadow:0 2px 6px #eee;}
+        .q-title{font-weight:bold;margin-bottom:10px;}
+        .options{display:grid;gap:8px;}
+        .opt-item{padding:10px 14px;border:1px solid #ddd;border-radius:6px;cursor:pointer;transition:.2s;}
+        .opt-item:hover{background:#eef5ff;}
+        .opt-item.active{background:#222;color:#fff;border-color:#222;}
+        .btn-box{text-align:center;margin:30px 0;}
+        #submitBtn{padding:12px 30px;background:#222;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;}
+        #submitBtn:disabled{background:#999;cursor:not-allowed;}
+        .result-box{background:#fff;padding:30px;border-radius:10px;box-shadow:0 2px 8px #eee;margin-top:30px;display:none;}
+        .res-title{font-size:26px;font-weight:bold;text-align:center;margin-bottom:15px;}
+        .res-desc{line-height:1.8;font-size:15px;text-align:center;}
+        .tip{color:#999;font-size:13px;text-align:center;margin-top:10px;}
+    </style>
+</head>
+<body>
+    <h1>SBTI 50题完整版</h1>
+    <p class="desc">Silly Big Personality Test｜凭第一直觉选择，测测你的真实沙雕人格</p >
+
+    <div id="questionList"></div>
+
+    <div class="btn-box">
+        <button id="submitBtn" disabled>提交查看人格</button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <div class="res-title" id="resTitle"></div>
+        <div class="res-desc" id="resDesc"></div>
+    </div>
+
+<script>
+// SBTI 50题：维度简化为 5 轴，最终映射27种人格
+// 维度：摆烂P / 内卷J | 自我S / 讨好A | 理性T / 疯批F | 社牛E / 社恐I | 现实R / 幻想N
+const questions = [
+    {q:"1. 周末早上你更倾向于？",opt:["A. 直接睡一天","B. 安排学习/工作","C. 躺床上刷手机","D. 心血来潮出门浪"],key:["P","J","P","N"]},
+    {q:"2. 朋友借钱不还你会？",opt:["A. 算了，无所谓","B. 直接催，要回来","C. 委婉提醒","D. 心里记恨但不说"],key:["P","T","A","S"]},
+    {q:"3. 网上吵架你通常？",opt:["A. 不看不听不参与","B. 有理有据硬刚到底","C. 阴阳怪气嘲讽","D. 容易破防情绪化"],key:["P","T","F","F"]},
+    {q:"4. 被夸奖时你会？",opt:["A. 内心窃喜表面淡定","B. 立刻谦虚否认","C. 顺势接受甚至自恋","D. 尴尬不知所措"],key:["S","A","E","I"]},
+    {q:"5. 熬夜后第二天？",opt:["A. 继续摆烂补觉","B. 强行早起正常生活","C. 困但坚持玩手机","D. 情绪暴躁易怒"],key:["P","J","N","F"]},
+    {q:"6. 点外卖你通常？",opt:["A. 随便，能吃就行","B. 纠结半小时以上","C. 固定几家来回点","D. 看颜值和包装"],key:["P","S","R","N"]},
+    {q:"7. 遇到麻烦你第一反应？",opt:["A. 摆烂，爱咋咋地","B. 立刻想办法解决","C. 找人吐槽求安慰","D. 先焦虑半天"],key:["P","T","A","F"]},
+    {q:"8. 社交场合你更像？",opt:["A. 边缘透明人","B. 气氛组活跃分子","C. 熟人面前疯，生人面前冷","D. 礼貌微笑不说话"],key:["I","E","E","I"]},
+    {q:"9. 别人对你的评价你？",opt:["A. 完全不在乎","B. 很在意并反思","C. 表面不在意内心纠结","D. 只信自己判断"],key:["P","A","F","S"]},
+    {q:"10. 减肥计划通常？",opt:["A. 从来没有","B. 立flag坚持三天","C. 偶尔自律偶尔摆烂","D. 彻底放弃破罐破摔"],key:["P","J","N","P"]},
+    {q:"11. 看到不公平你会？",opt:["A. 与我无关路过","B. 直接发声怼回去","C. 心里不爽但沉默","D. emo很久"],key:["P","T","S","F"]},
+    {q:"12. 花钱态度？",opt:["A. 月光，开心就好","B. 精打细算攒钱","C. 对自己抠对别人大方","D. 冲动消费后后悔"],key:["N","R","A","F"]},
+    {q:"13. 学习/工作状态？",opt:["A. 拖延到最后一刻","B. 提前做完很踏实","C. 边玩边做效率极低","D. 三分钟热度"],key:["P","J","N","P"]},
+    {q:"14. 对待感情？",opt:["A. 随缘，不主动不拒绝","B. 认真专一，深情专一","C. 敏感多疑容易内耗","D. 恋爱脑上头快"],key:["P","S","F","A"]},
+    {q:"15. 生气时你会？",opt:["A. 冷战不说话","B. 直接爆发怼人","C. 阴阳怪气冷暴力","D. 自己消化生闷气"],key:["I","E","F","S"]},
+    {q:"16. 面对压力？",opt:["A. 逃避摆烂","B. 硬扛解决","C. 找人倾诉解压","D. 焦虑失眠内耗"],key:["P","T","A","F"]},
+    {q:"17. 朋友圈风格？",opt:["A. 很少发，几乎隐身","B. 生活丰富爱分享","C. 仅三天可见","D. 发了又删反复横跳"],key:["I","E","S","F"]},
+    {q:"18. 你更相信？",opt:["A. 命，一切随缘","B. 努力改变命运","C. 一半努力一半运气","D. 直觉和感觉"],key:["P","J","R","N"]},
+    {q:"19. 被误解时你会？",opt:["A. 懒得解释随便说","B. 必须说清楚证明自己","C. 委屈但不说","D. 直接拉黑远离"],key:["P","T","F","S"]},
+    {q:"20. 生活状态更像？",opt:["A. 麻木，每天重复","B. 积极，努力变好","C. 时而emo时而乐观","D. 混乱，毫无规律"],key:["P","J","F","N"]},
+    {q:"21. 对别人的情绪？",opt:["A. 迟钝，不太敏感","B. 敏感，容易共情","C. 表面关心内心无感","D. 被影响容易内耗"],key:["S","A","P","F"]},
+    {q:"22. 做决定你更靠？",opt:["A. 直觉，感觉对就好","B. 理性，利弊分析","C. 别人建议","D. 随便，都行"],key:["N","T","A","P"]},
+    {q:"23. 你更讨厌？",opt:["A. 内卷，太累了","B. 摆烂，没出息","C. 虚伪，假惺惺","D. 无聊，没意思"],key:["P","J","S","N"]},
+    {q:"24. 独处时你会？",opt:["A. 很舒服，享受安静","B. 容易胡思乱想emo","C. 疯狂追剧打游戏","D. 空虚寂寞想找人陪"],key:["I","F","P","A"]},
+    {q:"25. 对待承诺？",opt:["A. 随口说说不当真","B. 说到做到很靠谱","C. 容易忘记承诺","D. 承诺别人多对自己宽松"],key:["P","T","N","A"]},
+    {q:"26. 你更像哪种？",opt:["A. 佛系，不争不抢","B. 好胜，不服输","C. 表面佛系内心好胜","D. 容易放弃没毅力"],key:["P","J","S","P"]},
+    {q:"27. 看到别人成功？",opt:["A. 羡慕但不嫉妒","B. 暗自努力超越","C. 酸溜溜阴阳怪气","D. 与我无关无所谓"],key:["A","J","F","P"]},
+    {q:"28. 整理房间？",opt:["A. 乱才舒服","B. 整洁强迫症","C. 表面干净内里乱","D. 偶尔收拾偶尔摆烂"],key:["P","J","S","N"]},
+    {q:"29. 你最常？",opt:["A. 发呆放空","B. 规划未来","C. 胡思乱想","D. 吐槽现实"],key:["P","J","F","S"]},
+    {q:"30. 朋友求助你会？",opt:["A. 能帮就帮不拒绝","B. 理性分析量力而行","C. 怕麻烦委婉拒绝","D. 热心过度委屈自己"],key:["A","T","P","F"]},
+    {q:"31. 你更在意？",opt:["A. 自己开心最重要","B. 别人看法和评价","C. 关系和谐不吵架","D. 现实利益得失"],key:["S","A","F","R"]},
+    {q:"32. 遇到尴尬场面？",opt:["A. 假装没发生淡定","B. 立刻自嘲化解","C. 社恐抠脚想逃走","D. 跟着一起尴尬"],key:["S","E","I","F"]},
+    {q:"33. 你更像？",opt:["A. 嘴硬心软","B. 嘴软心硬","C. 嘴硬心硬","D. 嘴软心软"],key:["F","S","T","A"]},
+    {q:"34. 对新鲜事物？",opt:["A. 没兴趣懒得尝试","B. 好奇愿意体验","C. 观望别人再决定","D. 三分钟热度尝鲜"],key:["P","N","R","F"]},
+    {q:"35. 你更常？",opt:["A. 自我否定","B. 自我肯定","C. 时而自信时而自卑","D. 无所谓没感觉"],key:["F","S","N","P"]},
+    {q:"36. 工作学习出错？",opt:["A. 摆烂，算了下次注意","B. 复盘改进避免再犯","C. 自责内耗很久","D. 找借口推卸责任"],key:["P","T","F","S"]},
+    {q:"37. 你社交状态？",opt:["A. 低欲望，不想社交","B. 高社交，喜欢热闹","C. 被动社交，偶尔应付","D. 社交很累但不得不做"],key:["I","E","P","A"]},
+    {q:"38. 你更看重？",opt:["A. 自由无束缚","B. 稳定有安全感","C. 感情真挚温暖","D. 现实利益价值"],key:["P","J","F","R"]},
+    {q:"39. 你情绪波动？",opt:["A. 很小，很稳定","B. 很大，易激动","C. 外表稳内心波动大","D. 经常emo低落"],key:["S","F","I","F"]},
+    {q:"40. 对待规则？",opt:["A. 无所谓，偶尔打破","B. 严格遵守不越界","C. 看情况灵活变通","D. 讨厌规则想反抗"],key:["P","J","R","N"]},
+    {q:"41. 你更像？",opt:["A. 老好人不懂拒绝","B. 有边界感敢说不","C. 表面好人心有不满","D. 冷漠自私只爱自己"],key:["A","S","F","T"]},
+    {q:"42. 睡前你通常？",opt:["A. 刷手机到困","B. 规划明天事项","C. 胡思乱想睡不着","D. 倒头就睡没心没肺"],key:["N","J","F","P"]},
+    {q:"43. 你对自己？",opt:["A. 很佛系，接受普通","B. 很严格，追求优秀","C. 时而接纳时而嫌弃","D. 彻底放弃自暴自弃"],key:["P","J","F","P"]},
+    {q:"44. 别人麻烦你？",opt:["A. 习惯性答应","B. 看情况拒绝","C. 内心烦躁表面答应","D. 直接拒绝不内耗"],key:["A","S","F","T"]},
+    {q:"45. 你更向往？",opt:["A. 躺平摆烂人生","B. 努力发光人生","C. 自由随性人生","D. 轰轰烈烈人生"],key:["P","J","N","F"]},
+    {q:"46. 你吵架风格？",opt:["A. 冷暴力不说话","B. 讲道理硬刚","C. 哭哭啼啼情绪战","D. 吵完就忘不记仇"],key:["I","T","F","P"]},
+    {q:"47. 你朋友圈人设？",opt:["A. 搞笑疯批","B. 温柔治愈","C. 成熟稳重","D. 神秘高冷"],key:["F","A","T","I"]},
+    {q:"48. 你处理矛盾？",opt:["A. 逃避不解决","B. 理性沟通解决","C. 情绪上头失控","D. 妥协让步求和"],key:["P","T","F","A"]},
+    {q:"49. 你更常感到？",opt:["A. 麻木无所谓","B. 焦虑内耗","C. 平静踏实","D. 快乐没烦恼"],key:["P","F","R","P"]},
+    {q:"50. 一句话总结你？",opt:["A. 摆烂但清醒","B. 内卷且焦虑","C. 敏感又善良","D. 疯批且自由"],key:["P","J","F","N"]}
+];
+
+// SBTI 27种人格
+const sbtiTypes = [
+    {type:"MALOU",name:"吗喽",desc:"佛系打工人，无所谓、不内耗、不较真，上班摸鱼下班消失，人间凑数选手。"},
+    {type:"IMFW",name:"废物",desc:"干啥啥不行，摆烂第一名，自我怀疑+拖延晚期，每天都在‘我真没用’中循环。"},
+    {type:"SEXY",name:"尤物",desc:"自信又风情，自带吸引力，懂生活、会撩人，外表迷人内心清醒。"},
+    {type:"DEAD",name:"死者",desc:"灵魂已死，肉体打工，每天机械重复，情绪麻木，像个没有灵魂的行尸走肉。"},
+    {type:"SOLO",name:"孤儿",desc:"习惯性孤独，不主动社交，内心缺爱却不敢依赖，像没人要的小孩。"},
+    {type:"ATM",name:"送钱者",desc:"老好人+不懂拒绝，习惯性付出，永远在为别人兜底，钱和精力都在‘送’。"},
+    {type:"CTRL",name:"拿捏者",desc:"情绪稳定、掌控感强，懂分寸、会看人，总能把关系和局面拿捏得死死的。"},
+    {type:"BOSS",name:"领导者",desc:"天生领头人，果断强势、目标明确，不服输、爱掌控，走到哪都是焦点。"},
+    {type:"GOGO",name:"行者",desc:"自由随性，说走就走，不恋过往不畏将来，活在当下，永远在路上。"},
+    {type:"THINK",name:"思考者",desc:"理性冷静，爱思考爱分析，内心通透，不喜欢废话，靠逻辑行走江湖。"},
+    {type:"POOR",name:"贫穷者",desc:"精神+物质双穷，自卑敏感，容易焦虑，总觉得自己不够好，活得拧巴。"},
+    {type:"OJBK",name:"无所谓人",desc:"万事OK，没脾气没欲望，心态极好，天塌下来都能躺平，情绪稳定到可怕。"},
+    {type:"IMSB",name:"自我攻击者",desc:"对自己最狠，别人说一句，自己脑补一万句，无限内耗、自我否定。"},
+    {type:"FAKE",name:"伪人",desc:"表面热情内心冷漠，擅长伪装，戴着面具生活，没人见过真实的你。"},
+    {type:"FUCK",name:"草者",desc:"暴躁直接，情绪上头就炸，看不惯就怼，不内耗，主打一个外放型愤怒。"},
+    {type:"LOVE",name:"多情者",desc:"感性泛滥，爱得快想得更多，容易恋爱脑，敏感深情，情绪跟着感情走。"},
+    {type:"WOC",name:"震惊人",desc:"脑洞大、三观新，信息摄入多，活在互联网前线，每天都被刷新认知。"},
+    {type:"MONK",name:"僧人",desc:"清心寡欲，无欲无求，佛系到极致，不争不抢不闹，像个出家人。"},
+    {type:"ZZZZ",name:"装死者",desc:"遇事装死，能躲就躲，不参与不负责，主打一个‘我不在、我不知道’。"},
+    {type:"DRUNK",name:"酒鬼",desc:"情绪靠酒解，清醒就emo，酒里藏着真实，醉了才敢做自己。"},
+    {type:"HHHH",name:"傻乐者",desc:"没心没肺，快乐至上，笑点低、烦恼忘得快，主打一个傻乐到底。"},
+    {type:"MUM",name:"妈妈型",desc:"爱操心、会照顾人，习惯性为别人着想，累也不说，默默扛下所有。"},
+    {type:"COOL",name:"酷盖",desc:"高冷疏离，不好接近，话少脸冷，内心有自己的世界，不爱解释。"},
+    {type:"NERD",name:"宅人",desc:"社交恐惧，沉迷线上，不爱出门，二次元/游戏/网络是精神归宿。"},
+    {type:"HURT",name:"受伤者",desc:"敏感脆弱，容易受伤，内心缺安全感，爱胡思乱想，情绪很柔软。"},
+    {type:"STRONG",name:"强者",desc:"外冷内热，坚强独立，能扛事、不矫情，靠自己，很少示弱。"},
+    {type:"CHAOS",name:"混乱者",desc:"情绪混乱、生活混乱，时而疯时而丧，没有规律，活得随心所欲。"}
+];
+
+let score = {P:0,J:0,S:0,A:0,T:0,F:0,E:0,I:0,R:0,N:0};
+let selectNum = 0;
+const qList = document.getElementById('questionList');
+const submitBtn = document.getElementById('submitBtn');
+const resultBox = document.getElementById('resultBox');
+const resTitle = document.getElementById('resTitle');
+const resDesc = document.getElementById('resDesc');
+
+function renderQ(){
+    questions.forEach((item,idx)=>{
+        const div = document.createElement('div');
+        div.className = 'question';
+        div.innerHTML = `
+            <div class="q-title">${item.q}</div>
+            <div class="options">
+                ${item.opt.map((o,i)=>`<div class="opt-item" data-q="${idx}" data-k="${item.key[i]}">${o}</div>`).join('')}
+            </div>
+        `;
+        qList.appendChild(div);
+    });
+}
+
+document.addEventListener('click',(e)=>{
+    if(e.target.classList.contains('opt-item')){
+        const qIdx = e.target.dataset.q;
+        const key = e.target.dataset.k;
+        const parent = e.target.parentElement;
+        parent.querySelectorAll('.opt-item').forEach(el=>el.classList.remove('active'));
+        e.target.classList.add('active');
+
+        // 清除本题旧分
+        questions[qIdx].key.forEach(k=>score[k]--);
+        // 加新分
+        score[key]++;
+
+        selectNum = document.querySelectorAll('.opt-item.active').length;
+        submitBtn.disabled = selectNum !== questions.length;
+    }
+});
+
+submitBtn.addEventListener('click',()=>{
+    // 简单映射：取最高分维度决定人格
+    let maxKey = '';
+    let maxVal = -1;
+    for(let k in score){
+        if(score[k]>maxVal){
+            maxVal = score[k];
+            maxKey = k;
+        }
+    }
+    let map = {
+        P:"MALOU",J:"BOSS",S:"THINK",A:"ATM",
+        T:"STRONG",F:"HURT",E:"GOGO",I:"SOLO",
+        R:"CTRL",N:"CHAOS"
+    };
+    let typeKey = map[maxKey] || "OJBK";
+    let res = sbtiTypes.find(x=>x.type===typeKey) || sbtiTypes.find(x=>x.type==="OJBK");
+
+    resTitle.innerText = `${res.type}｜${res.name}`;
+    resDesc.innerText = res.desc;
+    resultBox.style.display = 'block';
+    resultBox.scrollIntoView({behavior:'smooth'});
+});
+
+renderQ();
+</script>
+</body>
+</html>
